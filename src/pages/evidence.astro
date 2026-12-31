@@ -1,0 +1,67 @@
+---
+import { readFileSync } from 'node:fs';
+const raw = JSON.parse(readFileSync('replication/outcomes.json', 'utf8'));
+const labels = {
+  'google/gemini-3.1-flash-lite': 'Gemini 3.1 Flash Lite',
+  'google/gemma-4-31b-it': 'Gemma 4 31B',
+  'qwen/qwen3-coder-flash': 'Qwen3 Coder Flash',
+  'deepseek/deepseek-v4.1-flash-1214': 'DeepSeek V4.1 Flash 1214'
+};
+const rows = Object.entries(labels).map(([id, label]) => {
+  const match = raw.filter((r: any) => r.model === id && !r.repeat);
+  const hits = ['same','other','miss'].map(kind => match.filter((r: any) => r.outcome === kind).length);
+  return [label, ...hits, match.length - hits.reduce((a,b)=>a+b,0)];
+});
+const cases = [
+  { title: 'What does green mean?', body: 'The brief listed three statuses. When a new urgent status arrived, 57 of 60 variants gave it the same measured style as an ordinary one. All preserved the text. In this example, Haiku displayed Lost in green. The suggested repair maps each known value and flags anything unfamiliar.', shots: [['orders-Lost', 'Original · Lost inherits green'], ['status-fix-Lost','Authored alternative · Needs review']] },
+  { title: 'How many actions are primary?', body: 'With one delay and then seven, 23 of 60 variants changed the background of each affected button. The alternative below puts the count in the summary and keeps the action neutral. This is a design judgement. We did not measure human preference.', shots: [['orders-guide-7', 'Original · Seven red actions'], ['hierarchy-fix-7','Authored alternative · Emphasis on status']] },
+  { title: 'Could you tell the buttons apart?', body: 'In 27 of 60 components the first two actions shared an accessible name. We repeated the customer name and added the record ID to each action’s accessible name. All 27 then had six distinct names and byte-identical screenshots. This checks one property of the accessibility tree.', shots: [['invoice-original','Same customer · Distinct invoice IDs']] }
+];
+---
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Evidence and methods · UI Contract Lab</title>
+<meta name="description" content="Four design probes on generated worklists and a separate experiment with repeated seeds. Explore the data and replay the recorded browser tests." />
+<link rel="canonical" href="https://ui-lab.josenuevo.dev/evidence/" />
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+<nav><a href="/">← UI Contract Lab</a><a href="https://github.com/JoseAntonioNuevo/ui-contract-lab">Source and data ↗</a></nav>
+<main id="results">
+<header><p class="kicker">Field notes / Browser experiments</p>
+<h1>Beyond the screenshot</h1>
+<p>All 60 worklist variants passed four static layouts. Changing the data exposed questions those tests never asked.</p></header>
+<aside>We generated five related worklists using three Claude models and four prompting or revision conditions. Some variants share a starting point. These are synthetic browser tests, with no human participants.</aside>
+{cases.map(({title,body,shots},i)=><section>
+<span class="kicker">0{i+1} / 04</span><h2>{title}</h2><p>{body}</p>
+<div class="pair">
+{shots.map(([src,alt])=><figure><figcaption>{alt}</figcaption><div class:list={['crop',{tall:i===1}]}><img src={'/media/'+src+'.png'} width="390" height="844" loading="lazy" alt={alt} /></div></figure>)}
+{i===2&&<div class="names"><h3>Accessible names</h3><p>Before</p><code>View<br/>View<br/>View</code><p>After</p><code>View B-301<br/>View B-318<br/>View B-335</code><p>First three actions shown</p></div>}
+</div></section>)}
+<section><span class="kicker">04 / 04</span><h2>Which record gets the click?</h2>
+<p>We positioned a simulated mouse over the fourth row. Three labels above it grew longer before mouse-down. At 390 CSS pixels wide, 8 clicks reached the intended record, 27 reached another record and 25 hit no action. Reacquiring the target by ID worked in all 60.</p>
+<video controls playsinline preload="none" aria-label="Silent replay of a moving order button" aria-describedby="transcript" src="/media/replay.mp4"></video>
+<details id="transcript"><summary>Read the silent replay</summary><p>At (333, 271) the pointer starts over O-352. Three longer names push its button down 63 pixels. A click at the original position opens O-335. A revised layout reserves height. The same test relative to its own starting point now opens O-352.</p></details>
+<p>On a different 375-pixel test, 11 of 15 revisions preserved the target after a stability instruction. With an additional failure trace, 14 did. All three gains came from Haiku. Both strategies reduced the median number of fully visible actions from eight to six in a companion check.</p></section>
+<section><span class="kicker">Follow-up / Repeated seeds</span><h2>Can we reproduce a generation?</h2>
+<p>We repeated the pointer test with four additional model routes. Each received the same ten briefs at three requested seeds. This separate sample includes two outputs that could not be tested.</p>
+<div class="scroll" role="region" aria-label="Pointer test results by model" tabindex="0"><table>
+<caption>30 generations per route · 390 CSS pixels</caption>
+<thead><tr>{['Model','Target','Other row','No action','Untestable'].map(x=><th scope="col">{x}</th>)}</tr></thead>
+<tbody>{rows.map(([name,...counts])=><tr><th scope="row">{name}</th>{counts.map(n=><td>{n}</td>)}</tr>)}</tbody>
+</table></div>
+<p>Only 5 of 20 extra requests with the original seed returned byte-identical code. The same click outcome repeated in 11 of 20. Use the saved responses for reproducible browser checks. A seed alone cannot reproduce a hosted service.</p>
+<p><a href="https://github.com/JoseAntonioNuevo/ui-contract-lab/tree/main/replication">Inspect the follow-up data ↗</a></p>
+</section>
+</main><footer><a href="/">Return to the interactive lab</a></footer>
+</body></html>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:0 clamp(16px,4vw,48px);max-width:920px;background:#f8f9f6;color:#152f30;font:17px/1.55 system-ui,sans-serif}
+nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0;font-size:15px}nav,section,header{border-bottom:1px solid #ccd7d3}a{color:#056357;font-weight:600;text-underline-offset:4px}a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid #007467;outline-offset:3px}.skip{position:absolute;left:-200vw}.skip:focus{left:10px;background:white}
+header,section{padding:42px 0}header p:not(.kicker){font-size:clamp(18px,2.4vw,23px);line-height:1.45;margin-bottom:0}p{max-width:68ch}.kicker,figcaption,caption{color:#415f5a;font-size:14px;font-weight:600}.kicker{color:#006958;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+h1,h2{line-height:1.06;letter-spacing:-.04em;text-wrap:balance;margin:8px 0 16px}h1{font-size:clamp(38px,6vw,65px)}h2{font-size:clamp(27px,4vw,40px)}aside{color:#365652;padding-top:24px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}figure{margin:0}figcaption,caption{margin-bottom:10px;text-align:left}img{width:100%;height:auto;display:block}.crop,video{border:1px solid #d5dfda;border-radius:12px;overflow:hidden}.crop:not(.tall){aspect-ratio:390/500}video{display:block;width:100%;aspect-ratio:16/9;background:#112826}
+.names{padding:25px;background:#e8f0ec;border-radius:12px}.names p{font-size:15px;margin-bottom:4px}code{font:16px/1.45 ui-monospace,monospace}summary{cursor:pointer;padding:12px 0;color:#056357}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;font-size:15px;padding:12px 8px;white-space:nowrap;border-bottom:1px solid #cdd7d2}th:first-child{text-align:left}
+@media(max-width:620px){.pair{grid-template-columns:1fr}section,header{padding:28px 0}nav{font-size:14px}}
+</style>
