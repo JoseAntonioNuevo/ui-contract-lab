@@ -12,6 +12,20 @@ const rows = Object.entries(labels).map(([id, label]) => {
   const hits = ['same','other','miss'].map(kind => match.filter((r: any) => r.outcome === kind).length);
   return [label, ...hits, match.length - hits.reduce((a,b)=>a+b,0)];
 });
+const ablation = JSON.parse(readFileSync('ablation/outcomes.json', 'utf8'));
+// Sonnet's orders component already passed before revision, so it cannot show a repair.
+const repaired = (rows: any[]) => rows.filter((r: any) => !(r.model === 'claude-sonnet-5-6' && r.task === 'orders'));
+const score = (rows: any[]) => `${rows.filter((r: any) => r.passed).length}/${rows.length}`;
+const repairs = [
+  ['review', 'Audit and revise'],
+  ['trace', '+ “browser checks pass”'],
+  ['replay', '+ one recorded failure'],
+  ['rule', '+ a written rule'],
+  ['evidence', '+ rule and recorded failure']
+].map(([arm, label]) => {
+  const rows = ablation.filter((r: any) => r.arm === arm);
+  return [label, score(repaired(rows)), ...['opus', 'sonnet', 'haiku'].map(m => score(rows.filter((r: any) => r.model.includes(m))))];
+});
 const cases = [
   { title: 'What does green mean?', body: 'The brief listed three statuses. When a new urgent status arrived, 57 of 60 variants gave it the same measured style as an ordinary one. All preserved the text. In this example, Haiku displayed Lost in green. The suggested repair maps each known value and flags anything unfamiliar.', shots: [['orders-Lost', 'Original · Lost inherits green'], ['status-fix-Lost','Authored alternative · Needs review']] },
   { title: 'How many actions are primary?', body: 'With one delay and then seven, 23 of 60 variants changed the background of each affected button. The alternative below puts the count in the summary and keeps the action neutral. This is a design judgement. We did not measure human preference.', shots: [['orders-guide-7', 'Original · Seven red actions'], ['hierarchy-fix-7','Authored alternative · Emphasis on status']] },
@@ -22,7 +36,7 @@ const cases = [
 <html lang="en"><head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Evidence and methods · UI Contract Lab</title>
-<meta name="description" content="Four design probes on generated worklists and a separate experiment with repeated seeds. Explore the data and replay the recorded browser tests." />
+<meta name="description" content="Four design probes on generated worklists, a repair experiment and a separate test with repeated seeds. Explore the data and replay the recorded browser tests." />
 <link rel="canonical" href="https://ui-lab.josenuevo.dev/evidence/" />
 </head>
 <body>
@@ -43,7 +57,18 @@ const cases = [
 <p>We positioned a simulated mouse over the fourth row. Three labels above it grew longer before mouse-down. At 390 CSS pixels wide, 8 clicks reached the intended record, 27 reached another record and 25 hit no action. Reacquiring the target by ID worked in all 60.</p>
 <video controls playsinline preload="none" aria-label="Silent replay of a moving order button" aria-describedby="transcript" src="/media/replay.mp4"></video>
 <details id="transcript"><summary>Read the silent replay</summary><p>At (333, 271) the pointer starts over O-352. Three longer names push its button down 63 pixels. A click at the original position opens O-335. A revised layout reserves height. The same test relative to its own starting point now opens O-352.</p></details>
-<p>On a different 375-pixel test, 11 of 15 revisions preserved the target after a stability instruction. With an additional failure trace, 14 did. All three gains came from Haiku. Both strategies reduced the median number of fully visible actions from eight to six in a companion check.</p></section>
+</section>
+<section><span class="kicker">Follow-up / Repair</span><h2>What does an agent need to fix it?</h2>
+<p>These components already passed their original checks. We asked each model to revise its own output, twice per condition, and tested the result at 375 pixels with names and IDs it had not seen.</p>
+<div class="scroll" role="region" aria-label="Repairs that passed, by what the agent received" tabindex="0"><table class="repairs">
+<caption>150 revisions · Repairs that passed</caption>
+<thead><tr>{['The agent received','Failing components','Opus 5.6','Sonnet 5.6','Haiku 5.5'].map(x=><th scope="col">{x}</th>)}</tr></thead>
+<tbody>{repairs.map(([name,...counts])=><tr><th scope="row">{name}</th>{counts.map(n=><td>{n}</td>)}</tr>)}</tbody>
+</table></div>
+<p>Another audit almost never helped. One recorded failure did about as well as a written rule. One Sonnet component already passed, so the first column leaves it out and the model columns include it.</p>
+<p>An earlier, smaller run gave 11 of 15 with the rule and 14 of 15 with the rule and the recording. Repeating it narrowed that gap to 23 and 25 of 30. In both runs the difference came only from Haiku.</p>
+<p>Revisions made with the written rule showed a median of six complete actions on the phone screen, down from eight. We supplied the failure, so this measures repair and not discovery.</p>
+<p><a href="https://github.com/JoseAntonioNuevo/ui-contract-lab/tree/main/ablation">Inspect the prompts, answers and limits ↗</a></p></section>
 <section><span class="kicker">Follow-up / Repeated seeds</span><h2>Can we reproduce a generation?</h2>
 <p>We repeated the pointer test with four additional model routes. Each received the same ten briefs at three requested seeds. This separate sample includes two outputs that could not be tested.</p>
 <div class="scroll" role="region" aria-label="Pointer test results by model" tabindex="0"><table>
@@ -62,6 +87,6 @@ nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12p
 header,section{padding:42px 0}header p:not(.kicker){font-size:clamp(18px,2.4vw,23px);line-height:1.45;margin-bottom:0}p{max-width:68ch}.kicker,figcaption,caption{color:#415f5a;font-size:14px;font-weight:600}.kicker{color:#006958;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
 h1,h2{line-height:1.06;letter-spacing:-.04em;text-wrap:balance;margin:8px 0 16px}h1{font-size:clamp(38px,6vw,65px)}h2{font-size:clamp(27px,4vw,40px)}aside{color:#365652;padding-top:24px}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}figure{margin:0}figcaption,caption{margin-bottom:10px;text-align:left}img{width:100%;height:auto;display:block}.crop,video{border:1px solid #d5dfda;border-radius:12px;overflow:hidden}.crop:not(.tall){aspect-ratio:390/500}video{display:block;width:100%;aspect-ratio:16/9;background:#112826}
-.names{padding:25px;background:#e8f0ec;border-radius:12px}.names p{font-size:15px;margin-bottom:4px}code{font:16px/1.45 ui-monospace,monospace}summary{cursor:pointer;padding:12px 0;color:#056357}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;font-size:15px;padding:12px 8px;white-space:nowrap;border-bottom:1px solid #cdd7d2}th:first-child{text-align:left}
+.names{padding:25px;background:#e8f0ec;border-radius:12px}.names p{font-size:15px;margin-bottom:4px}code{font:16px/1.45 ui-monospace,monospace}summary{cursor:pointer;padding:12px 0;color:#056357}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;font-size:15px;padding:12px 8px;white-space:nowrap;border-bottom:1px solid #cdd7d2}th:first-child{text-align:left}.repairs th{white-space:normal}.repairs th:first-child{min-width:150px}
 @media(max-width:620px){.pair{grid-template-columns:1fr}section,header{padding:28px 0}nav{font-size:14px}}
 </style>

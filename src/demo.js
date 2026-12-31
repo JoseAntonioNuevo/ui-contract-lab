@@ -203,7 +203,7 @@
       fixtures: [['long', 'Longer labels'], ['same', 'Same data']],
       contract: 'A refresh must keep each action in place for labels of up to 52 characters.',
       authored: 'Each list starts from the centre of its own Track button. This page then calls elementFromPoint at that fixed position and clicks whatever button it finds. The result depends on your screen and fonts. To try it yourself, rest your pointer on Track and press N.',
-      observed: 'At 390 CSS pixels wide, a simulated mouse clicked the old position after the refresh. It reached another record in 27 of 60 variants, no button in 25 and the intended record in 8. Finding the button again by ID worked in all 60. These results show exposure to a moving target and are not a human error rate. In a separate repair test, 11 of 15 components held with a stability requirement and 14 of 15 when the agent also saw the recorded trace.',
+      observed: 'At 390 CSS pixels wide, a simulated mouse clicked the old position after the refresh. It reached another record in 27 of 60 variants, no button in 25 and the intended record in 8. Finding the button again by ID worked in all 60. These results show exposure to a moving target and are not a human error rate. In a separate repair test, asking agents to audit again fixed 0 of 28 failing attempts. One recorded failure fixed 20 and a written rule fixed 21.',
       code: {
         original: '.copy { min-height: auto }',
         repaired: '/* space for the longest label */\n.copy { min-height: var(--label-budget) }'

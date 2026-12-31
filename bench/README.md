@@ -76,4 +76,4 @@ If Chromium cannot start its sandbox, for example as root in a container, the re
 - **The pointer is simulated.** The update happens before the mouse button is pressed. No people, touch input or screen readers were tested.
 - **A repeated name is not automatically an accessibility failure.** The surrounding row can identify the action.
 - **The style check is limited.** It compares text colour, fill, weight, borders, shadow and text decoration on the row, status and action. It does not see icons or other cues.
-- **Most of the repair difference comes from one model.** Opus and Sonnet passed 5 of 5 in both repair arms. Haiku went from 1 to 4.
+- **Most of the repair difference comes from one model.** Opus and Sonnet passed 5 of 5 in both repair arms. Haiku went from 1 to 4. A [larger follow-up](../ablation/README.md) found a smaller gap and tested the recording without the rule.

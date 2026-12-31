@@ -33,6 +33,7 @@ These commands verify the archived responses and observations with the Python st
 ```sh
 python3 bench/run.py --recorded
 python3 replication/check.py
+python3 ablation/check.py
 ```
 
 For a fresh browser replay, use Python 3.12 from a non-root account. After installing the dependencies, the replay works offline. Run the site test after building the Astro app.
@@ -45,13 +46,16 @@ python -m playwright install chromium
 python -m unittest discover -s bench
 python bench/run.py
 python replication/check.py --browser
+python ablation/check.py --browser
 npm run build
 python tests/site.py
 ```
 
 The [original study](bench/README.md) contains 60 related Claude-generated components and 30 targeted repairs. All 60 initial variants passed the static checks. At 390 CSS pixels, a simulated click at its previous position reached the intended record 8 times, a different record 27 times and no action 25 times. Reacquiring the button by ID selected the correct record in all 60.
 
-The [seeded follow-up](replication/README.md) adds four other model routes. It includes 120 new generations and 20 repeats. Only five repeat pairs produced identical code. Both experiments use synthetic data, with no participants or real transactions. A replay depends on fonts and browser geometry. The counts are not estimates of real-world error rates or a model leaderboard.
+The [repair follow-up](ablation/README.md) asks what an agent needs to fix a UI that already passes its checks. Across 28 attempts on failing components, another audit repaired 0, one recorded failure repaired 20 and a written rule repaired 21.
+
+The [seeded follow-up](replication/README.md) adds four other model routes. It includes 120 new generations and 20 repeats. Only five repeat pairs produced identical code. All experiments use synthetic data, with no participants or real transactions. A replay depends on fonts and browser geometry. The counts are not estimates of real-world error rates or a model leaderboard.
 
 ## Credits
 

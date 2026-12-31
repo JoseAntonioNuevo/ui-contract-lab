@@ -88,7 +88,11 @@ def test():
                 page.keyboard.press("s")
             page.locator('a[href="/evidence/"]').click()
             page.wait_for_selector("table")
-            assert page.locator("tbody tr").count() == 4
+            assert page.locator("table").count() == 2
+            assert page.locator(".repairs tbody tr").count() == 5
+            assert page.locator("table:not(.repairs) tbody tr").count() == 4
+            repaired = page.locator(".repairs tbody td:nth-child(2)").all_inner_texts()
+            assert repaired == ["0/28", "1/28", "20/28", "21/28", "23/28"], repaired
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert not errors, errors
             page.close()
